@@ -13,3 +13,7 @@ export function generateStepId() {
 export function generateActionId() {
   return "action_" + Zotero.Utilities.randomString(STEP_ID_LENGTH)
 }
+
+export function generateConversationId() {
+  return "conversation_" + Zotero.Utilities.randomString(CONVERSATION_ID_LENGTH)
+}

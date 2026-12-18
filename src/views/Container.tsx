@@ -35,6 +35,7 @@ import { PromptLibrary } from "./features/infoPanel/PromptLibrary"
 import { FAQ } from "./features/infoPanel/FAQ"
 import { config } from "../../package.json"
 import { getPref, setPref } from "../utils/prefs"
+import { generateConversationId } from "../utils/identifiers"
 import { debounce, set } from "lodash"
 import { useZoom } from "../hooks/useZoom"
 import { useNotification } from "../hooks/useNotification"
@@ -56,9 +57,36 @@ export function log(...messages: any) {
   }
 }
 
+/**
+ * Load the conversation the user was last working on, creating one on first run.
+ * Without this, a fresh install has no CURRENT_CONVERSATION pref and the UI
+ * failed to render at all.
+ */
+function loadOrCreateConversation(): ConversationInfo {
+  const raw = getPref("CURRENT_CONVERSATION") as string | undefined
+  if (raw) {
+    try {
+      const conversation = JSON.parse(raw) as ConversationInfo
+      if (conversation?.id) {
+        return conversation
+      }
+    } catch (error) {
+      console.error("[aria] Failed to parse the current conversation", error)
+    }
+  }
+  const conversation: ConversationInfo = {
+    id: generateConversationId(),
+    title: "New Conversation",
+    description: "",
+    metadata: { vendor: "openai", threadId: "", vectorStoreId: "" },
+  }
+  setPref("CURRENT_CONVERSATION", JSON.stringify(conversation))
+  return conversation
+}
+
 export function Container() {
   const [currentConversation, setCurrentConversation] = useState(
-    JSON.parse(getPref("CURRENT_CONVERSATION") as string) as ConversationInfo,
+    loadOrCreateConversation,
   )
   const zoom = useZoom()
   const { notification, hasNotification } = useNotification()

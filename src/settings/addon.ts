@@ -6,7 +6,6 @@ import {
   BasicTool,
   unregister,
   UITool,
-  PromptManager,
   ClipboardHelper,
   KeyboardManager,
   ProgressWindowHelper,
@@ -35,7 +34,7 @@ export class Addon {
       messageStore: MessageStore
     }
     db: {
-      worker?: Worker,
+      worker?: Worker
       server?: MessageHelper<typeof handlers>
     }
   }
@@ -79,7 +78,6 @@ export class Addon {
 export class CustomToolkit extends BasicTool {
   UI: UITool
   ReactRoot: ReactRootManager
-  Prompt: PromptManager
   Keyboard: KeyboardManager
   Clipboard: typeof ClipboardHelper
   // LargePref: typeof LargePrefHelper
@@ -91,7 +89,6 @@ export class CustomToolkit extends BasicTool {
     this.UI = new UITool(this)
     this.Keyboard = new KeyboardManager(this)
     this.ReactRoot = new ReactRootManager(this)
-    this.Prompt = new PromptManager(this)
     this.Clipboard = ClipboardHelper
     // this.LargePref = LargePrefHelper
     this.ProgressWindow = ProgressWindowHelper

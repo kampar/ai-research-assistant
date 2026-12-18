@@ -1,16 +1,46 @@
 # A.R.I.A. (Aria) - Your AI Research Assistant
 
-[![License](https://img.shields.io/github/license/lifan0127/ai-research-assistant)](https://github.com/lifan0127/ai-research-assistant/blob/master/LICENSE)
+[![License](https://img.shields.io/github/license/kampar/ai-research-assistant)](https://github.com/kampar/ai-research-assistant/blob/main/LICENSE)
 [![Using Zotero Plugin Template](https://img.shields.io/badge/Using-Zotero%20Plugin%20Template-blue?style=flat-square&logo=github)](https://github.com/windingwind/zotero-plugin-template)
-[![Latest release](https://img.shields.io/github/v/release/lifan0127/ai-research-assistant)](https://github.com/lifan0127/ai-research-assistant/releases)
-![Downloads latest release](https://img.shields.io/github/downloads/lifan0127/ai-research-assistant/latest/total)
+[![Latest release](https://img.shields.io/github/v/release/kampar/ai-research-assistant)](https://github.com/kampar/ai-research-assistant/releases)
+![Downloads latest release](https://img.shields.io/github/downloads/kampar/ai-research-assistant/latest/total)
 
 Aria is a Zotero plugin powered by Large Language Models (LLMs). A-R-I-A is the acronym of "AI Research Assistant" in reverse order.
+
+> **Fork note.** This repository is a fork of
+> [lifan0127/ai-research-assistant](https://github.com/lifan0127/ai-research-assistant),
+> updated to run on Zotero 10. Upstream was last released for Zotero 7.1
+> (`v0.7.5`); the changes here are listed in
+> [`CHANGELOG.2026-12-18.md`](CHANGELOG.2026-12-18.md). Original work is
+> © Fan Li, licensed AGPL-3.0-or-later.
 
 Please make sure to choose the correct version based on your Zotero version:
 
 - Zotero 6: https://github.com/lifan0127/ai-research-assistant/releases/tag/0.8.0
-- Zotero 7: https://github.com/lifan0127/ai-research-assistant/releases/latest
+- Zotero 7: https://github.com/lifan0127/ai-research-assistant/releases/tag/v0.7.5
+- Zotero 8 / 9 / 10: built from the `zotero10-port` branch (see [Development](#development))
+
+### Development
+
+The plugin targets Zotero 10 (Firefox 140 ESR base). Requirements:
+
+- Node.js 20+
+- npm 10+
+
+```bash
+npm ci                 # install dependencies
+npm run postinstall    # apply the bundled react/react-dom patches
+npm run build          # bundles the plugin into build/aria.xpi
+npm run typecheck      # advisory: tsc --noEmit
+```
+
+`npm run build` produces `build/aria.xpi`, which can be installed via
+Tools → Plugins → Install Plugin From File.
+
+Note on `npm run typecheck`: the upstream code base was left mid-refactor
+(2025-02, "agentic workflows"), so `tsc` reports a large number of type-only
+errors in code that is not part of the runtime bundle. The build does not
+depend on them; see `CHANGELOG.2026-12-18.md`.
 
 ![Aria](assets/images/aria.png)
 
@@ -40,7 +70,6 @@ The easist way to get started with Aria is to try one of the interactive prompts
 
 ![Save Chat as Notes and Annotations](assets/videos/note-annotation.gif)
 
-
 ## Zotero and GPT Requirements
 
 - Please note separate releases are available for Zotero 6 and 7:
@@ -51,7 +80,7 @@ The easist way to get started with Aria is to try one of the interactive prompts
 
 ## Installation
 
-For a detailed walkthrough of the installation process, please check out: https://twitter.com/MushtaqBilalPhD/status/1735221900584865904 (credit: __Mushtaq Bilal, PhD__ - Syddansk Universitet)
+For a detailed walkthrough of the installation process, please check out: https://twitter.com/MushtaqBilalPhD/status/1735221900584865904 (credit: **Mushtaq Bilal, PhD** - Syddansk Universitet)
 
 - Download the latest release (.xpi file) from GitHub: https://github.com/lifan0127/ai-research-assistant/releases/latest
 - In Zotero select <em>Tools</em> from the top menu bar, and then click on <em>Addons</em>.
@@ -66,14 +95,13 @@ Before using Aria, you need to provide an [OpenAI API Key](https://platform.open
 
 After restart, you should see the activated Aria window (as shown above) and can start using it through conversations.
 
-
 ## Preferences
 
 Aria is configurable through Edit > Preferences > Aria. Please note that some changes require Zotero restart.
 
-- __Model Selection__: Choose between the base GPT-4 model and the new GPT-4 Turbo model (Preview).
-- __Zoom Level__: Adjust the zoom level to fit your screen resolution 
-- __Keyboard shortcut__: Change the keyboard shortcut combination to better fit your workflow.
+- **Model Selection**: Choose between the base GPT-4 model and the new GPT-4 Turbo model (Preview).
+- **Zoom Level**: Adjust the zoom level to fit your screen resolution
+- **Keyboard shortcut**: Change the keyboard shortcut combination to better fit your workflow.
 
 ![Aria](assets/images/preferences.png)
 
@@ -91,11 +119,11 @@ The following are known limitations based on user feedback.
 
 ## Troubleshooting
 
-  Interaction with Zotero, in an open conversational manner and through a probabilistic model, can lead to many different, often unexpected outcomes. If you experience any error, please create an GitHub issue with a screenshot of the error message from your Aria chat window. Thank you!
+Interaction with Zotero, in an open conversational manner and through a probabilistic model, can lead to many different, often unexpected outcomes. If you experience any error, please create an GitHub issue with a screenshot of the error message from your Aria chat window. Thank you!
 
 - "Agent stopped due to max iterations": For certain questions, the bot will make multiple API calls iteratively for response synthesis. Sometimes, it may fail to produce an answer before reaching the max iterations.
 
-- Aria tab not in Preferences panel: You may choose the __Advanced__ tab in Preferences and open the __Configuration Editor__ Under Advanced Configuration. From there, please search for "aria" and then double-click on the "extensions.zotero.aria.OPENAI_API_KEY" entry to add your OpenAI API Key.
+- Aria tab not in Preferences panel: You may choose the **Advanced** tab in Preferences and open the **Configuration Editor** Under Advanced Configuration. From there, please search for "aria" and then double-click on the "extensions.zotero.aria.OPENAI_API_KEY" entry to add your OpenAI API Key.
 
 ## Development
 
@@ -106,5 +134,3 @@ Refer to the [Zotero Plugin Development](https://www.zotero.org/support/dev/clie
 You can now submit feedback and share your chat session to help improve Aria. Let's make Aria better together!
 
 ![Visual Analysis](assets/videos/feedback.gif)
-
-

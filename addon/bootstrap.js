@@ -9,7 +9,7 @@
 
 var chromeHandle
 
-function install(data, reason) { }
+function install(data, reason) {}
 
 // APP_STARTUP: 1,
 // APP_SHUTDOWN: 2,
@@ -98,10 +98,17 @@ async function startup({ id, version, resourceURI, rootURI }, reason) {
   }
   ctx._globalThis = ctx
 
-  Services.scriptloader.loadSubScript(
-    `${rootURI}/chrome/content/scripts/__addonRef__.js`,
-    ctx,
-  )
+  const scriptURI = `${rootURI}/chrome/content/scripts/__addonRef__.js`
+  // Firefox 140 (Zotero 8+) refuses to load scripts from jar:file: URLs unless
+  // they are explicitly marked as safe, and packed XPIs are served via jar:file:.
+  if (typeof Services.scriptloader.loadSubScriptWithOptions === "function") {
+    Services.scriptloader.loadSubScriptWithOptions(scriptURI, {
+      target: ctx,
+      allowUnsafeURL: true,
+    })
+  } else {
+    Services.scriptloader.loadSubScript(scriptURI, ctx)
+  }
   Zotero.__addonInstance__.hooks.onStartup()
 }
 
@@ -119,7 +126,7 @@ function shutdown({ id, version, resourceURI, rootURI }, reason) {
   }
   if (typeof Zotero === "undefined") {
     Zotero = Components.classes["@zotero.org/Zotero;1"].getService(
-      Components.interfaces.nsISupports
+      Components.interfaces.nsISupports,
     ).wrappedJSObject
   }
   Zotero.__addonInstance__?.hooks.onShutdown()
@@ -128,7 +135,11 @@ function shutdown({ id, version, resourceURI, rootURI }, reason) {
     .getService(Components.interfaces.nsIStringBundleService)
     .flushBundles()
 
-  Cu.unload(`${rootURI}/chrome/content/scripts/__addonRef__.js`)
+  try {
+    Cu.unload(`${rootURI}/chrome/content/scripts/__addonRef__.js`)
+  } catch (e) {
+    Zotero.logError(e)
+  }
 
   if (chromeHandle) {
     chromeHandle.destruct()
@@ -136,7 +147,7 @@ function shutdown({ id, version, resourceURI, rootURI }, reason) {
   }
 }
 
-function uninstall(data, reason) { }
+function uninstall(data, reason) {}
 
 // Loads default preferences from defaults/preferences/prefs.js in Zotero 6
 // function setDefaultPrefs(rootURI) {

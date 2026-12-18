@@ -11,8 +11,9 @@ export default defineConfig({
   name: pkg.config.addonName,
   id: pkg.config.addonID,
   namespace: pkg.config.addonRef,
-  updateURL: `https://github.com/{{owner}}/{{repo}}/releases/download/release/${pkg.version.includes("-") ? "update-beta.json" : "update.json"
-    }`,
+  updateURL: `https://github.com/{{owner}}/{{repo}}/releases/download/release/${
+    pkg.version.includes("-") ? "update-beta.json" : "update.json"
+  }`,
   xpiDownloadLink:
     "https://github.com/{{owner}}/{{repo}}/releases/download/v{{version}}/{{xpiName}}.xpi",
 
@@ -35,12 +36,12 @@ export default defineConfig({
         plugins: [
           postCssPlugin({
             postcss: {
-              plugins: [tailwind(), autoprefixer()]
+              plugins: [tailwind(), autoprefixer()],
             },
           }),
         ],
         bundle: true,
-        target: "firefox115",
+        target: "firefox140",
         outfile: `build/addon/chrome/content/scripts/${pkg.config.addonRef}.js`,
       },
       {
@@ -50,7 +51,7 @@ export default defineConfig({
         },
         outdir: "build/addon/chrome/content/scripts",
         bundle: true,
-        target: ["firefox115"],
+        target: ["firefox140"],
       },
     ],
   },

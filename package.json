@@ -1,6 +1,6 @@
 {
   "name": "aria",
-  "version": "0.7.5",
+  "version": "0.9.0",
   "description": "AI Research Assistant Powered by Large Language Models",
   "config": {
     "addonName": "Aria",
@@ -8,32 +8,31 @@
     "addonRef": "aria",
     "addonInstance": "Aria",
     "prefsPrefix": "extensions.zotero.aria",
-    "releasePage": "https://github.com/lifan0127/ai-research-assistant/releases",
-    "updaterdf": "https://raw.githubusercontent.com/lifan0127/ai-research-assistant/bootstrap/update.json"
+    "releasePage": "https://github.com/kampar/ai-research-assistant/releases",
+    "updaterdf": "https://github.com/kampar/ai-research-assistant/releases/download/release/update.json"
   },
   "main": "src/index.ts",
   "scripts": {
     "start": "zotero-plugin serve",
-    "build": "tsc --noEmit && zotero-plugin build",
+    "build": "zotero-plugin build",
+    "typecheck": "tsc --noEmit",
     "build-libs": "cd libs/vector_search && wasm-pack build --target web && cp pkg/vector_search_bg.wasm ../../addon/chrome/content/libs && cp pkg/vector_search.js ../../src/libs && cp pkg/vector_search.d.ts ../../src/libs && echo \"const { TextEncoder, TextDecoder } = Components.utils.import(\\\"resource://gre/modules/Services.jsm\\\", {});\n\" | cat - ../../src/libs/vector_search.js > temp && mv temp ../../src/libs/vector_search.js",
     "test-libs": "cd libs/vector_search && wasm-pack test --node",
-    "stop": "node scripts/stop.mjs",
     "lint": "prettier --write . && eslint . --fix",
-    "test": "cross-env NODE_ENV=development node scripts/test.js",
     "release": "zotero-plugin release",
     "update-deps": "npm update --save",
     "postinstall": "patch-package && cp -R  patches/react node_modules/ && cp -R  patches/react-dom node_modules/"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lifan0127/ai-research-assistant.git"
+    "url": "git+https://github.com/kampar/ai-research-assistant.git"
   },
   "author": "Fan Li",
   "license": "AGPL-3.0-or-later",
   "bugs": {
-    "url": "https://github.com/lifan0127/ai-research-assistant/issues"
+    "url": "https://github.com/kampar/ai-research-assistant/issues"
   },
-  "homepage": "https://github.com/lifan0127/ai-research-assistant#readme",
+  "homepage": "https://github.com/kampar/ai-research-assistant#readme",
   "dependencies": {
     "@dqbd/tiktoken": "^1.0.13",
     "@esbuild-plugins/node-globals-polyfill": "^0.2.3",
@@ -51,6 +50,8 @@
     "marked-react": "^1.4.0",
     "openai": "^4.79.1",
     "patch-package": "^8.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "react-highlight-words": "^0.20.0",
     "react-mentions": "^4.4.10",
     "react-syntax-highlighter": "^15.6.1",
@@ -60,14 +61,16 @@
     "tablemark": "^3.1.0",
     "typeorm": "^0.3.20",
     "zod": "^3.23.8",
-    "zotero-plugin-toolkit": "^4.1.1"
+    "zotero-plugin-toolkit": "^7.0.0"
   },
   "devDependencies": {
     "@babel/plugin-proposal-async-generator-functions": "^7.20.7",
     "@babel/plugin-transform-async-to-generator": "^7.24.1",
     "@chialab/esbuild-plugin-babel": "^0.18.0",
-    "@eslint/js": "^9.17.0",
+    "@eslint/js": "^9.39.5",
     "@types/async-retry": "^1.4.8",
+    "@types/lodash": "^4.17.0",
+    "@types/marked": "^5.0.1",
     "@types/node": "^20.12.5",
     "@types/object-hash": "^3.0.6",
     "@types/react": "^18.3.1",
@@ -75,10 +78,8 @@
     "@types/react-highlight-words": "^0.16.7",
     "@types/react-mentions": "^4.1.13",
     "@types/react-syntax-highlighter": "^15.5.13",
-    "@types/react-transition-group": "^4.4.11",
-    "@types/lodash": "^4.17.0",
-    "@types/marked": "^5.0.1",
     "@types/react-table": "^7.7.20",
+    "@types/react-transition-group": "^4.4.11",
     "autoprefixer": "^10.4.19",
     "chokidar-cli": "^3.0.0",
     "compressing": "^1.10.0",
@@ -86,7 +87,7 @@
     "cross-env": "^7.0.3",
     "dotenv-cli": "^7.4.1",
     "esbuild-style-plugin": "^1.6.3",
-    "eslint": "^9.17.0",
+    "eslint": "^9.39.5",
     "minimist": "^1.2.8",
     "postcss": "^8.4.49",
     "prettier": "^3.3.3",
@@ -95,9 +96,9 @@
     "tailwindcss": "^3.4.3",
     "tiny-glob": "^0.2.9",
     "typescript": "^5.4.5",
-    "typescript-eslint": "^8.3.0",
+    "typescript-eslint": "^8.76.0",
     "zotero-plugin-scaffold": "^0.1.7",
-    "zotero-types": "^3.0.1"
+    "zotero-types": "^4.1.3"
   },
   "prettier": {
     "printWidth": 80,
