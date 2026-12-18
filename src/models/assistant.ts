@@ -18,6 +18,7 @@ import { FilePurpose } from "openai/resources"
 import { Uploadable, FileLike, BlobLike } from "openai/uploads"
 import { Text } from "openai/resources/beta/threads/messages"
 import { assistant as log } from "../utils/loggers"
+import { AIProvider, activeModel, getActiveProvider, normalizeBaseURL } from "./providers"
 import { only } from "node:test"
 import { createCitations } from "../apis/zotero/citation"
 import chunk from "lodash/chunk"
@@ -38,6 +39,7 @@ interface ResearchAssistantFields {
   assistants: AssistantIds
   models: ModelSet
   messageStore: MessageStore
+  provider?: AIProvider
 }
 
 export class ResearchAssistant {
@@ -49,12 +51,27 @@ export class ResearchAssistant {
   openai: OpenAI
   streams: AssistantStream[] = []
 
-  constructor({ assistants, models }: ResearchAssistantFields) {
-    this.assistants = assistants
+  provider?: AIProvider
+
+  constructor({ assistants, models, provider }: ResearchAssistantFields) {
+    this.provider = provider || getActiveProvider()
+    this.assistants = {
+      routing: assistants.routing || this.provider?.assistants?.routing || "",
+      file: assistants.file || this.provider?.assistants?.file || "",
+    }
     this.models = models
     this.openai = new OpenAI({
-      apiKey: getPref("OPENAI_API_KEY") as string,
+      apiKey: this.provider?.apiKey || (getPref("OPENAI_API_KEY") as string),
+      baseURL: normalizeBaseURL(
+        this.provider?.baseURL || (getPref("OPENAI_BASE_URL") as string),
+      ),
+      dangerouslyAllowBrowser: true,
     })
+  }
+
+  /** Model actually used for runs; provider wins over the hardcoded default. */
+  get model(): string {
+    return this.provider?.model || activeModel(this.provider) || this.models.default
   }
 
   setThread(threadId: string) {
@@ -65,15 +82,51 @@ export class ResearchAssistant {
     this.currentVectorStore = vectorStoreId
   }
 
+  /**
+   * Providers that only implement /chat/completions cannot run threads/runs.
+   * Return a stream-shaped stub that fails loudly instead of a confusing 404.
+   */
+  private unsupportedProviderStream(): AssistantStream {
+    const message =
+      `Provider "${this.provider?.name || "unknown"}" does not expose the OpenAI ` +
+      `Assistants API (only /chat/completions). Aria needs Assistants for routing ` +
+      `and QA — select a different provider in Aria settings.`
+    const handlers: Record<string, Function[]> = {}
+    const stub: any = {
+      on(event: string, handler: Function) {
+        ;(handlers[event] = handlers[event] || []).push(handler)
+        if (event === "error") {
+          setTimeout(() => handler(new Error(message)), 0)
+        }
+        return stub
+      },
+      off(event: string, handler: Function) {
+        handlers[event] = (handlers[event] || []).filter((h) => h !== handler)
+        return stub
+      },
+      once(event: string, handler: Function) {
+        return stub.on(event, handler)
+      },
+      abort() {
+        return stub
+      },
+      finalMessage: async () => undefined,
+    }
+    return stub as AssistantStream
+  }
+
   streamMessage(contentValue: string, states: SimplifiedStates) {
     log("Streaming message")
+    if (this.provider?.supportsAssistants === false) {
+      return this.unsupportedProviderStream()
+    }
     this.openai.beta.threads.messages.create(this.currentThread!, {
       role: "user",
       content: `${serializeStates(states)}Message: ${contentValue}`,
     })
     const stream = this.openai.beta.threads.runs.stream(this.currentThread!, {
       assistant_id: this.assistants.routing,
-      model: this.models.default,
+      model: this.model,
       // reasoning_effort: "medium",
       response_format: routingFormat,
       additional_instructions: `Today is ${new Date().toDateString()}`,
@@ -98,13 +151,16 @@ export class ResearchAssistant {
 
   streamQA(question: string) {
     log("Streaming QA output")
+    if (this.provider?.supportsAssistants === false) {
+      return this.unsupportedProviderStream()
+    }
     this.openai.beta.threads.messages.create(this.currentThread!, {
       role: "user",
       content: question,
     })
     const stream = this.openai.beta.threads.runs.stream(this.currentThread!, {
       assistant_id: this.assistants.file,
-      model: this.models.default,
+      model: this.model,
       // reasoning_effort: "medium",
       additional_instructions: `Today is ${new Date().toDateString()}. You should ground the question in the provided context or through file_search in user's Zotero library.`,
     })

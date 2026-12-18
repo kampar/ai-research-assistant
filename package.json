@@ -1,6 +1,6 @@
 {
   "name": "aria",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "AI Research Assistant Powered by Large Language Models",
   "config": {
     "addonName": "Aria",

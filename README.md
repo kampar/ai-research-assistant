@@ -99,9 +99,19 @@ After restart, you should see the activated Aria window (as shown above) and can
 
 Aria is configurable through Edit > Preferences > Aria. Please note that some changes require Zotero restart.
 
-- **Model Selection**: Choose between the base GPT-4 model and the new GPT-4 Turbo model (Preview).
+- **AI providers**: Add one or more OpenAI-compatible endpoints (name, base URL,
+  API key, model). The selected provider is used for every request. Use
+  *Reload models* to query `{baseURL}/models` and pick from the list the endpoint
+  actually serves — or type a model id by hand. Several configurations can be
+  stored side by side (e.g. OpenAI, a local Ollama/LM Studio gateway, an
+  aggregator) and switched from the provider dropdown.
 - **Zoom Level**: Adjust the zoom level to fit your screen resolution
 - **Keyboard shortcut**: Change the keyboard shortcut combination to better fit your workflow.
+
+Endpoints that only implement `/chat/completions` (most aggregators) can be
+listed and selected, but Aria's routing/QA flows need the OpenAI **Assistants**
+API. The preferences pane probes `{baseURL}/assistants` on every *Reload models*
+and tells you whether the selected endpoint can run Aria.
 
 ![Aria](assets/images/preferences.png)
 

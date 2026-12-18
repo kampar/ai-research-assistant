@@ -6,60 +6,67 @@
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', {window})"
 >
   <groupbox>
-    <label
-      ><html:h2 data-l10n-id="pref-model-configuration"></html:h2
-    ></label>
-    <hbox>
-      <label data-l10n-id="pref-openai-model"></label>
-      <radiogroup
-        id="zotero-prefpane-__addonRef__-OPENAI_MODEL"
-        preference="extensions.zotero.__addonRef__.OPENAI_MODEL"
-        native="true"
-      >
-        <radio
-          label="GPT-4"
-          value="gpt-4"
-          id="zotero-prefpane-__addonRef__-OPENAI_MODEL-0"
-        />
-        <radio
-          label="GPT-4 Turbo"
-          value="gpt-4-turbo"
-          id="zotero-prefpane-__addonRef__-OPENAI_MODEL-1"
-        />
-        <radio
-          label="GPT-4o"
-          value="gpt-4o"
-          id="zotero-prefpane-__addonRef__-OPENAI_MODEL-2"
-        />
-        <radio
-          label="GPT-4o mini"
-          value="gpt-4o-mini"
-          id="zotero-prefpane-__addonRef__-OPENAI_MODEL-3"
-        />
-      </radiogroup>
+    <label><html:h2 data-l10n-id="pref-model-configuration"></html:h2></label>
+    <description
+      data-l10n-id="pref-provider-hint"
+      style="margin: 0 0 8px 0; opacity: 0.8"
+    ></description>
+    <hbox align="center">
+      <label style="width: 110px">Provider</label>
+      <html:select
+        id="zotero-prefpane-__addonRef__-provider-select"
+        style="flex: 1; min-width: 180px"
+      ></html:select>
+      <button label="Add" id="zotero-prefpane-__addonRef__-provider-add" />
+      <button label="Remove" id="zotero-prefpane-__addonRef__-provider-remove" />
     </hbox>
-    <hbox>
-      <label
-        data-l10n-id="pref-openai-api-key"
-        style="display: flex; align-items: center"
-      ></label>
+    <hbox align="center">
+      <label style="width: 110px">Name</label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-provider-name"
+        style="flex: 1"
+      ></html:input>
+    </hbox>
+    <hbox align="center">
+      <label style="width: 110px">Base URL</label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-provider-baseurl"
+        placeholder="https://api.openai.com/v1"
+        style="flex: 1"
+      ></html:input>
+    </hbox>
+    <hbox align="center">
+      <label style="width: 110px">API key</label>
       <html:input
         type="password"
-        id="zotero-prefpane-__addonRef__-OPENAI_API_KEY"
-        preference="extensions.zotero.__addonRef__.OPENAI_API_KEY"
+        id="zotero-prefpane-__addonRef__-provider-apikey"
+        style="flex: 1"
       ></html:input>
+    </hbox>
+    <hbox align="center">
+      <label style="width: 110px">Model</label>
+      <html:input
+        type="text"
+        id="zotero-prefpane-__addonRef__-provider-model"
+        list="zotero-prefpane-__addonRef__-provider-models"
+        placeholder="gpt-4o"
+        style="flex: 1"
+      ></html:input>
+      <html:datalist
+        id="zotero-prefpane-__addonRef__-provider-models"
+      ></html:datalist>
+      <button
+        label="Reload models"
+        id="zotero-prefpane-__addonRef__-provider-fetch"
+      />
     </hbox>
     <hbox>
       <label
-        data-l10n-id="pref-openai-base-url"
-        style="display: flex; align-items: center"
+        id="zotero-prefpane-__addonRef__-provider-status"
+        style="font-size: 12px; opacity: 0.85; white-space: normal"
       ></label>
-      <html:input
-        style="flex: 1; width: 100%"
-        type="text"
-        id="zotero-prefpane-__addonRef__-OPENAI_BASE_URL"
-        preference="extensions.zotero.__addonRef__.OPENAI_BASE_URL"
-      ></html:input>
     </hbox>
   </groupbox>
   <groupbox>

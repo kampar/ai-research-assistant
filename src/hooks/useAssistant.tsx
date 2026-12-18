@@ -2,6 +2,7 @@ import React, { useMemo, createContext, useContext } from "react"
 import { ResearchAssistant } from "../models/assistant"
 import { ConversationInfo } from "./useMessages"
 import { getPref } from "../utils/prefs"
+import { DEFAULT_MODEL, getActiveProvider } from "../models/providers"
 
 interface AssistantContextType {
   assistant: ResearchAssistant
@@ -18,20 +19,20 @@ interface AssistantProviderProps {
 export const AssistantContextProvider: React.FC<AssistantProviderProps> = ({
   children,
 }) => {
-  const assistant = useMemo(
-    () =>
-      new ResearchAssistant({
-        assistants: {
-          routing: getPref("ASSISTANT_ROUTING") as string,
-          file: getPref("ASSISTANT_FILE") as string,
-        },
-        models: {
-          default: "gpt-4o",
-        },
-        messageStore: addon.data.popup.messageStore,
-      }),
-    [],
-  )
+  const assistant = useMemo(() => {
+    const provider = getActiveProvider()
+    return new ResearchAssistant({
+      provider,
+      assistants: {
+        routing: provider?.assistants?.routing || (getPref("ASSISTANT_ROUTING") as string),
+        file: provider?.assistants?.file || (getPref("ASSISTANT_FILE") as string),
+      },
+      models: {
+        default: provider?.model || DEFAULT_MODEL,
+      },
+      messageStore: addon.data.popup.messageStore,
+    })
+  }, [])
 
   return (
     <AssistantContext.Provider value={{ assistant }}>

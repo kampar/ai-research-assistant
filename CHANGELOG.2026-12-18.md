@@ -1,4 +1,47 @@
-# 0.9.0 — Zotero 10 port (2026-12-18)
+# 0.10.0 — multiple OpenAI-compatible providers (2026-12-18)
+
+Aria used to talk to exactly one hardcoded OpenAI endpoint, and the
+`OPENAI_BASE_URL` preference was read only by a dead LangChain module — the
+SDK client was built with the API key alone, so pointing the plugin at another
+server never worked.
+
+## Added
+
+- `src/models/providers.ts`: a list of named providers
+  (`{name, baseURL, apiKey, model, models[], assistants{}, supportsAssistants}`)
+  stored in the `PROVIDERS` pref, with `ACTIVE_PROVIDER` selecting one. The
+  first run migrates the legacy `OPENAI_*` / `ASSISTANT_*` prefs into a single
+  "OpenAI" entry, so existing installs keep working untouched.
+- `src/apis/openai/catalog.ts`: model discovery (`GET {baseURL}/models`, with a
+  `/v1/models` retry for hosts whose base URL carries no version segment) and an
+  Assistants capability probe (`GET {baseURL}/assistants`). Both use
+  `Zotero.HTTP.request`, so no CORS/browser-sandbox issues. HTTP 401/403 is
+  reported as "this endpoint requires an API key" instead of a raw dump.
+- Preferences → Aria: provider dropdown, Add/Remove, name/base URL/API key/model
+  fields, *Reload models* button, model datalist, and a status line showing key
+  state, cached model count and Assistants availability.
+- Base URLs are normalised: trailing slashes, a pasted `/models` suffix and
+  host-only URLs (`https://host` → `https://host/v1`) are handled.
+
+## Changed
+
+- `ResearchAssistant` now builds its OpenAI client from the active provider
+  (`apiKey`, `baseURL`, `dangerouslyAllowBrowser`) and uses the provider's model
+  for every run. Assistant ids are looked up per provider
+  (`provider.assistants.routing/file`) before falling back to the legacy prefs.
+- `Version.tsx` / `ErrorAction.tsx` show the active provider's model.
+- When the selected provider is known to lack the Assistants API, `streamMessage`
+  and `streamQA` return a stream stub that surfaces an explanatory error in the
+  chat instead of a bare 404.
+
+## Verified
+
+Against real Zotero 10.0.10 with a packed XPI: provider UI renders, legacy prefs
+migrate, `https://api.dattioai.com/v1/models` lists 32 models without a key,
+`https://ai.xemarux.com/v1` and `https://api.openai.com/v1` return the "requires
+an API key" message, and a local mock endpoint with a bearer token loads its
+model list, caches it, picks the first model and records
+`supportsAssistants: false`.
 
 Upstream Aria was last touched in April 2025 (Zotero 7.1 era) and its `main`
 branch was left mid-refactor: the tip does not type-check and had never been

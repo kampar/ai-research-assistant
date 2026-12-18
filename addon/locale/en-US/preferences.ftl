@@ -14,3 +14,4 @@ pref-feedback-no-confirmation =
     .label = Submit feedback directly without an additional popup for confirmation
 pref-user-email = User Email
 pref-help = { $name } Build { $version } ({ $time })
+pref-provider-hint = Add one or more OpenAI-compatible endpoints. The selected provider is used for every request; use "Reload models" to list the models the endpoint offers and pick one.

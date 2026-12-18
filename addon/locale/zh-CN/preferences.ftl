@@ -15,3 +15,4 @@ pref-feedback-no-confirmation =
     .label = 直接提交反馈，无需额外的确认弹窗
 pref-user-email = 用户邮箱
 pref-help = { $name } 版本 { $version } ({ $time })
+pref-provider-hint = 可添加多个 OpenAI 兼容端点。选中的端点用于所有请求；点击“Reload models”可列出该端点提供的模型并从中选择。

@@ -4,6 +4,7 @@ import { serializeError } from "serialize-error"
 import { marked } from "marked"
 import { anonymizeError } from "../../../../models/utils/error"
 import { config } from "../../../../../package.json"
+import { getActiveProvider } from "../../../../models/providers"
 import { FilePickerHelper } from "zotero-plugin-toolkit"
 import { copyButtonDef } from "../../../components/buttons/types"
 import { Link } from "../../../components/buttons/Link"
@@ -66,7 +67,9 @@ export interface ErrorActionProps {
 export function ErrorAction({ content: { error }, control }: ErrorActionProps) {
   const { scrollToEnd } = control
   const OPENAI_MODEL =
-    (Zotero.Prefs.get(`${config.addonRef}.OPENAI_MODEL`) as string) || "gpt-4o"
+    getActiveProvider()?.model ||
+    (Zotero.Prefs.get(`${config.addonRef}.OPENAI_MODEL`) as string) ||
+    "gpt-4o"
 
   useEffect(() => {
     scrollToEnd()
