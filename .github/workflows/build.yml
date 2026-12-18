@@ -71,14 +71,23 @@ jobs:
           ls -l "$xpi" build/update.json build/update-beta.json 2>/dev/null || true
 
       - name: Source archives
+        # assets/ holds Git-LFS pointers whose objects live in the upstream
+        # repo, not in this fork, so `git archive` must not try to smudge them.
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
         run: |
           set -euo pipefail
           mkdir -p dist
           version=$(node -p "require('./package.json').version")
           name="aria-${version}-src"
-          # git archive ships exactly the tracked tree: no node_modules, no build/
-          git archive --format=zip --prefix="${name}/" -o "dist/${name}.zip" HEAD
-          git archive --format=tar.gz --prefix="${name}/" -o "dist/${name}.tar.gz" HEAD
+          archive() {
+            git -c filter.lfs.required=false \
+                -c filter.lfs.process= \
+                -c filter.lfs.smudge=cat \
+                archive "$@"
+          }
+          archive --format=zip --prefix="${name}/" -o "dist/${name}.zip" HEAD
+          archive --format=tar.gz --prefix="${name}/" -o "dist/${name}.tar.gz" HEAD
 
       - name: Checksums
         run: |
