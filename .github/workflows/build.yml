@@ -1,0 +1,115 @@
+name: build
+
+# Builds the plugin on every commit. Pushing a v* tag additionally attaches the
+# same files to a GitHub release.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # release upload on tags
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # git archive + full history for tags
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # patch-package applies patches/react + patches/react-dom; the react
+      # renderers used by the embedded UI are patched copies.
+      - name: Apply patches
+        run: npm run postinstall
+
+      - name: Build plugin
+        run: npm run build
+
+      - name: Verify XPI manifest
+        run: |
+          set -euo pipefail
+          xpi=build/aria.xpi
+          test -f "$xpi" || { echo "::error::build/aria.xpi was not produced"; exit 1; }
+          node - <<'EOF'
+          const { execSync } = require("node:child_process")
+          const pkg = require("./package.json")
+          const manifest = JSON.parse(
+            execSync("unzip -p build/aria.xpi manifest.json").toString(),
+          )
+          const zotero = manifest.applications?.zotero || {}
+          console.log(
+            `xpi version=${manifest.version} min=${zotero.strict_min_version} max=${zotero.strict_max_version}`,
+          )
+          if (manifest.version !== pkg.version) {
+            console.error(
+              `::error::manifest version ${manifest.version} != package.json ${pkg.version}`,
+            )
+            process.exit(1)
+          }
+          if (!zotero.strict_max_version) {
+            console.error("::error::missing strict_max_version (Zotero would refuse to install)")
+            process.exit(1)
+          }
+          EOF
+          ls -l "$xpi" build/update.json build/update-beta.json 2>/dev/null || true
+
+      - name: Source archives
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          version=$(node -p "require('./package.json').version")
+          name="aria-${version}-src"
+          # git archive ships exactly the tracked tree: no node_modules, no build/
+          git archive --format=zip --prefix="${name}/" -o "dist/${name}.zip" HEAD
+          git archive --format=tar.gz --prefix="${name}/" -o "dist/${name}.tar.gz" HEAD
+
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          cp build/aria.xpi dist/aria.xpi
+          [ -f build/update.json ] && cp build/update.json dist/ || true
+          [ -f build/update-beta.json ] && cp build/update-beta.json dist/ || true
+          cd dist
+          sha256sum ./* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aria-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* \
+              --title "$tag" \
+              --generate-notes \
+              --notes "Built from ${GITHUB_SHA}"
+          fi
