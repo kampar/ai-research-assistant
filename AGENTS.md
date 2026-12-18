@@ -15,7 +15,10 @@ Plugin id `aria@apex974.com`, current version **0.11.0**, targets Zotero
 ## 1. Ground rules
 
 1. **Never commit `build/`, `node_modules/`, or a `.xpi`.** They are build
-   output; the release process attaches the XPI to a GitHub release.
+   output; the release process attaches the XPI to a GitHub release. Releases
+   are made by pushing an annotated `v<version>` tag — CI then publishes the
+   release *and* moves the rolling `release` tag that carries `update.json`,
+   which is the path the add-on's `update_url` fetches.
 2. **Never commit an API key.** `addon/prefs.js` ships placeholders on purpose
    (`YOUR_OPENAI_API_KEY`). Keys belong in the user's Zotero prefs, entered
    through the preferences pane.

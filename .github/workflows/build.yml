@@ -122,3 +122,24 @@ jobs:
               --generate-notes \
               --notes "Built from ${GITHUB_SHA}"
           fi
+
+      # The add-on's update_url is
+      #   .../releases/download/release/update.json
+      # so a rolling `release` tag has to carry the current update manifests.
+      # Without it Zotero's update check gets a 404 and silently never updates.
+      - name: Refresh auto-update channel
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          channel=release
+          gh release delete "$channel" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$channel" \
+            dist/update.json dist/update-beta.json \
+            --target "$GITHUB_SHA" \
+            --title "Auto-update channel (${GITHUB_REF_NAME})" \
+            --prerelease \
+            --notes "Rolling channel for the add-on update_url. Assets mirror ${GITHUB_REF_NAME}."
+          gh release view "$channel" --json tagName,assets \
+            --jq '{tag:.tagName,assets:[.assets[].name]}'

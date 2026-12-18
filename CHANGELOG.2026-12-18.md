@@ -1,3 +1,45 @@
+# CI/release — tag v0.11.0 and a working update channel (2026-12-18)
+
+The fork had a CI job that built on every commit but no releases, so the XPI
+link in `zotero-plugin.config.ts` (`/releases/download/v{{version}}/…`) and the
+generated `update_url` (`/releases/download/release/update.json`) both pointed at
+nothing.
+
+## Added
+
+- `v0.11.0`, an annotated tag on `c28c096`, pushed to `kampar`; the `build`
+  workflow published release `v0.11.0` with `aria.xpi`,
+  `aria-0.11.0-src.zip`, `aria-0.11.0-src.tar.gz`, `update.json`,
+  `update-beta.json` and `SHA256SUMS.txt`.
+- `build.yml`: a *Refresh auto-update channel* step, run on every `v*` tag. It
+  deletes and recreates the rolling `release` tag/release at the tagged commit
+  and uploads the two update manifests there, which is the path the add-on's
+  `update_url` fetches. Without that tag Zotero's update check gets a 404 and
+  never updates.
+
+## Changed
+
+- The rolling `release` release is created as a prerelease so it does not take
+  the "Latest" badge from the actual versioned release.
+
+## Verified
+
+- `curl -I` on the release assets: `…/download/v0.11.0/aria.xpi` → 200,
+  `…/download/release/update.json` → 200 (was 404 before the channel release
+  existed), `…/download/release/update-beta.json` → 200.
+- `update.json` served from the channel advertises `0.11.0` with
+  `update_hash` matching the CI-built `aria.xpi`
+  (`sha256 36e0f5a5…bebb41`, identical to the release asset).
+- Workflow run 50266202220 on tag `v0.11.0` finished green with
+  *Attach to release* present.
+
+## Limitations
+
+- The channel release is rebuilt by a `gh release delete … --cleanup-tag` /
+  `create` pair, so its asset URLs are stable but its release id is not.
+- `update-beta.json` and `update.json` are byte-identical today; there is no
+  separate beta channel.
+
 # 0.11.0 — chat-completions fallback + thread fix (2026-12-18)
 
 Two things broke everyday use: conversations were saved with an empty
