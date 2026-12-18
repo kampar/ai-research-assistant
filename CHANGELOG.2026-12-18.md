@@ -1,3 +1,56 @@
+# 0.11.0 — chat-completions fallback + thread fix (2026-12-18)
+
+Two things broke everyday use: conversations were saved with an empty
+`threadId` and nothing ever created a thread, so the first request hit
+`POST /v1/threads//messages` (visible as `404 "no route /v1/threads//messages"`
+on proxies, and the same class of failure on api.openai.com). And providers
+that only implement `/chat/completions` — every aggregator, Ollama, LM Studio —
+could be configured but never answered.
+
+## Fixed
+
+- `ResearchAssistant.ensureThread()` creates the thread on first use; the Aria
+  window persists it into the conversation metadata (`threadId`) before sending.
+- `streamMessage` / `streamQA` refuse to build requests with an empty thread id
+  and surface a readable message instead of a malformed URL.
+- A provider that was never probed is now treated as chat-only when it carries
+  no assistant ids, because the Assistants path cannot run without them. That
+  removes the `/threads//messages` failure for freshly added providers.
+
+## Added
+
+- `src/models/backends/chat.ts`: a chat-completions backend that keeps the UI
+  contract. Routing runs a `/chat/completions` call with the routing JSON schema
+  (`response_format: json_schema` → `json_object` → plain, whichever the
+  endpoint accepts), then replays the answer as the
+  `messageCreated/messageDelta/textDone/messageDone/end` events BotMessage
+  already consumes.
+- QA runs a Zotero quick search over the user's library, injects the matching
+  titles/creators/abstracts as context, and streams the answer as ordinary text.
+- `coerceRoutingJSON()` strips code fences, recovers an embedded JSON object, and
+  as a last resort wraps plain prose in a valid routing payload so an answer is
+  never silently dropped.
+- Stream replay waits for the UI to subscribe (up to 5 s) so a fast local model
+  cannot emit before the message component mounts.
+
+## Limitations
+
+- Chat-only providers have no vector-store file search: QA uses metadata and
+  abstracts from a quick search, not full-text indexing. `fulltext: true`
+  workflows still route through the Assistants path.
+- Streaming is simulated: the completion is fetched in one request and then
+  replayed in chunks.
+
+## Verified
+
+In Zotero 10.0.10 against a local OpenAI-shaped mock (which rejects
+`response_format: json_schema` with 400 to exercise the fallback): routing
+produced valid `{message, context, workflows}` JSON through the event sequence
+the UI expects, QA streamed its answer, `ensureThread()` returned the created
+thread id, an unprobed provider with no assistant ids took the chat path, and a
+provider without a thread produced the explanatory error instead of
+`/threads//messages`.
+
 # 0.10.0 — multiple OpenAI-compatible providers (2026-12-18)
 
 Aria used to talk to exactly one hardcoded OpenAI endpoint, and the

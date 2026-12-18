@@ -19,6 +19,7 @@ import { Uploadable, FileLike, BlobLike } from "openai/uploads"
 import { Text } from "openai/resources/beta/threads/messages"
 import { assistant as log } from "../utils/loggers"
 import { AIProvider, activeModel, getActiveProvider, normalizeBaseURL } from "./providers"
+import { streamQA as chatStreamQA, streamRouting } from "./backends/chat"
 import { only } from "node:test"
 import { createCitations } from "../apis/zotero/citation"
 import chunk from "lodash/chunk"
@@ -83,14 +84,49 @@ export class ResearchAssistant {
   }
 
   /**
+   * True when the provider only implements /chat/completions.
+   *
+   * A provider that was never probed is treated as chat-only unless it carries
+   * assistant ids: without an assistant id the Assistants path cannot run
+   * anyway, and guessing produced requests like /threads//messages.
+   */
+  get isChatOnly(): boolean {
+    if (this.provider?.supportsAssistants === true) {
+      return false
+    }
+    if (this.provider?.supportsAssistants === false) {
+      return true
+    }
+    return !(this.assistants.routing || this.assistants.file)
+  }
+
+  /**
+   * Threads are per conversation, but newer conversations ship with an empty
+   * threadId and nothing used to create one, which produced requests like
+   * /threads//messages. Create the thread on first use.
+   */
+  async ensureThread(): Promise<string> {
+    if (this.isChatOnly) {
+      return ""
+    }
+    if (!this.currentThread) {
+      log("Creating thread")
+      const thread = await this.openai.beta.threads.create()
+      this.currentThread = thread.id
+    }
+    return this.currentThread
+  }
+
+  /**
    * Providers that only implement /chat/completions cannot run threads/runs.
    * Return a stream-shaped stub that fails loudly instead of a confusing 404.
    */
-  private unsupportedProviderStream(): AssistantStream {
+  private unsupportedProviderStream(detail?: string): AssistantStream {
     const message =
-      `Provider "${this.provider?.name || "unknown"}" does not expose the OpenAI ` +
-      `Assistants API (only /chat/completions). Aria needs Assistants for routing ` +
-      `and QA — select a different provider in Aria settings.`
+      detail ||
+      `Provider "${this.provider?.name || "unknown"}" cannot run the Assistants ` +
+        `API flows Aria needs (threads, runs, file search). Select another ` +
+        `provider in Aria settings.`
     const handlers: Record<string, Function[]> = {}
     const stub: any = {
       on(event: string, handler: Function) {
@@ -117,10 +153,19 @@ export class ResearchAssistant {
 
   streamMessage(contentValue: string, states: SimplifiedStates) {
     log("Streaming message")
-    if (this.provider?.supportsAssistants === false) {
-      return this.unsupportedProviderStream()
+    if (this.isChatOnly) {
+      return streamRouting(
+        this.provider as AIProvider,
+        contentValue,
+        serializeStates(states),
+      ) as unknown as AssistantStream
     }
-    this.openai.beta.threads.messages.create(this.currentThread!, {
+    if (!this.currentThread) {
+      return this.unsupportedProviderStream(
+        "Aria has no thread yet for this conversation. Reopen the Aria window so a thread can be created.",
+      )
+    }
+    this.openai.beta.threads.messages.create(this.currentThread, {
       role: "user",
       content: `${serializeStates(states)}Message: ${contentValue}`,
     })
@@ -151,10 +196,18 @@ export class ResearchAssistant {
 
   streamQA(question: string) {
     log("Streaming QA output")
-    if (this.provider?.supportsAssistants === false) {
-      return this.unsupportedProviderStream()
+    if (this.isChatOnly) {
+      return chatStreamQA(
+        this.provider as AIProvider,
+        question,
+      ) as unknown as AssistantStream
     }
-    this.openai.beta.threads.messages.create(this.currentThread!, {
+    if (!this.currentThread) {
+      return this.unsupportedProviderStream(
+        "Aria has no thread yet for this conversation. Reopen the Aria window so a thread can be created.",
+      )
+    }
+    this.openai.beta.threads.messages.create(this.currentThread, {
       role: "user",
       content: question,
     })

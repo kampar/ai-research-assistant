@@ -232,16 +232,34 @@ export function Container() {
       } else {
         addUserMessage(userInput)
       }
-      const stream = assistant.streamMessage(
-        userInput.content.newValue,
-        simplifyStates(userInput.states),
-      )
-      addBotMessage({
-        stream: stream,
-        steps: [],
-      })
+      const send = async () => {
+        try {
+          if (!currentConversation.metadata.threadId) {
+            const threadId = await assistant.ensureThread()
+            if (threadId) {
+              const updated = {
+                ...currentConversation,
+                metadata: { ...currentConversation.metadata, threadId },
+              }
+              setCurrentConversation(updated)
+              setPref("CURRENT_CONVERSATION", JSON.stringify(updated))
+            }
+          }
+        } catch (error) {
+          console.error("[aria] Failed to create a thread", error)
+        }
+        const stream = assistant.streamMessage(
+          userInput.content.newValue,
+          simplifyStates(userInput.states),
+        )
+        addBotMessage({
+          stream: stream,
+          steps: [],
+        })
+      }
+      send()
     }
-  }, [addUserMessage, addBotMessage, assistant, input])
+  }, [addUserMessage, addBotMessage, assistant, input, currentConversation])
 
   const handleSubmit = useCallback(
     async (userInput: UserInput, id?: string) => {
