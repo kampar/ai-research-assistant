@@ -84,7 +84,7 @@
     "chokidar-cli": "^3.0.0",
     "compressing": "^1.10.0",
     "concurrently": "^8.2.2",
-    "cross-env": "^7.0.3",
+    "cross-env": "^10.1.0",
     "dotenv-cli": "^7.4.1",
     "esbuild-style-plugin": "^1.6.3",
     "eslint": "^9.39.5",
